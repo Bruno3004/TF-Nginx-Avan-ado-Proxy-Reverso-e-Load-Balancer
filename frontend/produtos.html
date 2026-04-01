@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catálogo - Elite Imports</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<nav>
+  <a href="/" class="logo">ELITE<span>IMPORTS</span></a>
+  <ul>
+    <li><a href="/">Início</a></li>
+    <li><a href="/produtos.html" class="active">Veículos</a></li>
+    <li><a href="/carrinho.html" class="nav-cart">🛒 Carrinho</a></li>
+  </ul>
+</nav>
+
+<section>
+  <h2>🚗 CATÁLOGO DE VEÍCULOS</h2>
+
+  <div class="filters">
+    <button class="filter-btn active" onclick="filtrar('todos', this)">Todos</button>
+    <button class="filter-btn" onclick="filtrar('Alemanha', this)">🇩🇪 Alemanha</button>
+    <button class="filter-btn" onclick="filtrar('Itália', this)">🇮🇹 Itália</button>
+    <button class="filter-btn" onclick="filtrar('Reino Unido', this)">🇬🇧 Reino Unido</button>
+  </div>
+
+  <div id="server-info" style="margin-bottom:1rem; font-size:0.8rem; color:#888;"></div>
+
+  <div class="cards-grid" id="produtos-grid">
+    <div style="color:#888; padding:2rem;">Carregando catálogo...</div>
+  </div>
+</section>
+
+<footer>
+  <p>&copy; 2024 <span>Elite Imports</span> · Carros Importados de Luxo</p>
+</footer>
+
+<script>
+  const ICONS = { "Porsche": "🏎️", "Ferrari": "🚗", "Lamborghini": "🏁", "Bentley": "🚙", "Aston Martin": "🚘", "McLaren": "🏎️" };
+  const FLAGS = { "Alemanha": "🇩🇪", "Itália": "🇮🇹", "Reino Unido": "🇬🇧" };
+  let allProducts = [];
+
+  async function loadProducts() {
+    try {
+      const res = await fetch('/api/products');
+      const data = await res.json();
+      allProducts = data.products;
+      document.getElementById('server-info').textContent = `Instância do servidor: #${data.instance_id} · ${data.total} veículos disponíveis`;
+      renderProducts(allProducts);
+    } catch (e) {
+      document.getElementById('produtos-grid').innerHTML = '<p style="color:#888">Erro ao carregar catálogo.</p>';
+    }
+  }
+
+  function renderProducts(list) {
+    const grid = document.getElementById('produtos-grid');
+    if (!list.length) { grid.innerHTML = '<p style="color:#888">Nenhum veículo encontrado.</p>'; return; }
+    grid.innerHTML = list.map(c => `
+      <div class="card">
+        <div class="card-img">${ICONS[c.marca] || '🚗'}</div>
+        <div class="card-body">
+          <h3>${c.marca} ${c.modelo}</h3>
+          <p class="origem">${FLAGS[c.origem] || ''} ${c.origem} · ${c.ano}</p>
+          <p class="preco">R$ ${c.preco.toLocaleString('pt-BR')}</p>
+          <button class="btn" onclick="addToCart(${c.id}, '${c.marca} ${c.modelo}', ${c.preco})">Adicionar ao Carrinho</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function filtrar(origem, btn) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderProducts(origem === 'todos' ? allProducts : allProducts.filter(c => c.origem === origem));
+  }
+
+  function addToCart(id, nome, preco) {
+    const cart = JSON.parse(localStorage.getItem('cart') || '[]');
+    const existing = cart.find(i => i.id === id);
+    if (existing) { existing.qty++; } else { cart.push({ id, nome, preco, qty: 1 }); }
+    localStorage.setItem('cart', JSON.stringify(cart));
+    alert(`✅ ${nome} adicionado ao carrinho!`);
+  }
+
+  loadProducts();
+</script>
+
+</body>
+</html>

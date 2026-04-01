@@ -1,0 +1,15 @@
+GERE OS CERTIFICADOS SSL ANTES DE SUBIR O PROJETO.
+
+Opção 1 - Git Bash / WSL / Linux / macOS:
+  cd scripts && bash generate-ssl.sh
+
+Opção 2 - PowerShell (com OpenSSL instalado):
+  openssl req -x509 -nodes -days 365 -newkey rsa:2048 `
+    -keyout nginx/ssl/key.pem `
+    -out nginx/ssl/cert.pem `
+    -subj "/C=BR/ST=SP/L=Sao Paulo/O=Elite Imports/CN=localhost"
+
+Opção 3 - Dentro do container Docker (sem OpenSSL local):
+  docker run --rm -v ${PWD}/nginx/ssl:/ssl alpine/openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout /ssl/key.pem -out /ssl/cert.pem -subj "/C=BR/ST=SP/L=Sao Paulo/O=Elite Imports/CN=localhost"
+
+Após gerar, os arquivos cert.pem e key.pem devem estar em nginx/ssl/

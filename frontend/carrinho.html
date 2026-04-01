@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Carrinho - Elite Imports</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<nav>
+  <a href="/" class="logo">ELITE<span>IMPORTS</span></a>
+  <ul>
+    <li><a href="/">Início</a></li>
+    <li><a href="/produtos.html">Veículos</a></li>
+    <li><a href="/carrinho.html" class="nav-cart active">🛒 Carrinho</a></li>
+  </ul>
+</nav>
+
+<section>
+  <h2>🛒 MEU CARRINHO</h2>
+  <div id="cart-content"></div>
+</section>
+
+<footer>
+  <p>&copy; 2024 <span>Elite Imports</span> · Carros Importados de Luxo</p>
+</footer>
+
+<script>
+  const ICONS = ["🏎️","🚗","🏁","🚙","🚘","🏎️"];
+
+  function renderCart() {
+    const cart = JSON.parse(localStorage.getItem('cart') || '[]');
+    const container = document.getElementById('cart-content');
+
+    if (!cart.length) {
+      container.innerHTML = `
+        <div class="empty-cart">
+          <div class="icon">🛒</div>
+          <h3>Seu carrinho está vazio</h3>
+          <p style="color:#888;margin:1rem 0">Explore nosso catálogo de veículos importados</p>
+          <a href="/produtos.html" class="btn">Ver Catálogo</a>
+        </div>`;
+      return;
+    }
+
+    const total = cart.reduce((s, i) => s + i.preco * i.qty, 0);
+    const iof = total * 0.0638;
+    const frete = 15000;
+
+    container.innerHTML = `
+      <div class="cart-container">
+        <div class="cart-items">
+          <h3 style="color:var(--gold);margin-bottom:1rem">${cart.length} veículo(s)</h3>
+          ${cart.map((item, idx) => `
+            <div class="cart-item">
+              <div class="cart-item-icon">${ICONS[idx % ICONS.length]}</div>
+              <div class="cart-item-info">
+                <h4>${item.nome}</h4>
+                <p>Qtd: ${item.qty}</p>
+              </div>
+              <div class="cart-item-price">R$ ${(item.preco * item.qty).toLocaleString('pt-BR')}</div>
+              <button onclick="removeItem(${item.id})" style="background:none;border:none;color:#888;cursor:pointer;font-size:1.2rem;margin-left:1rem">✕</button>
+            </div>
+          `).join('')}
+        </div>
+        <div class="cart-summary">
+          <h3>Resumo do Pedido</h3>
+          <div class="summary-row"><span>Subtotal</span><span>R$ ${total.toLocaleString('pt-BR')}</span></div>
+          <div class="summary-row"><span>IOF (6,38%)</span><span>R$ ${iof.toLocaleString('pt-BR', {maximumFractionDigits:2})}</span></div>
+          <div class="summary-row"><span>Frete/Importação</span><span>R$ ${frete.toLocaleString('pt-BR')}</span></div>
+          <div class="summary-total"><span>Total</span><span>R$ ${(total + iof + frete).toLocaleString('pt-BR', {maximumFractionDigits:2})}</span></div>
+          <button class="btn" style="width:100%;margin-bottom:0.8rem" onclick="checkout()">Finalizar Pedido</button>
+          <a href="/produtos.html" class="btn btn-outline" style="width:100%;text-align:center;display:block">Continuar Comprando</a>
+        </div>
+      </div>`;
+  }
+
+  function removeItem(id) {
+    const cart = JSON.parse(localStorage.getItem('cart') || '[]').filter(i => i.id !== id);
+    localStorage.setItem('cart', JSON.stringify(cart));
+    renderCart();
+  }
+
+  function checkout() {
+    localStorage.removeItem('cart');
+    alert('✅ Pedido realizado com sucesso! Nossa equipe entrará em contato.');
+    renderCart();
+  }
+
+  renderCart();
+</script>
+
+</body>
+</html>

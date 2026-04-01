@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin - Elite Imports</title>
+  <link rel="stylesheet" href="/admin/css/admin.css">
+</head>
+<body>
+
+<header>
+  <h1>⚙️ ELITE IMPORTS · ADMIN DASHBOARD</h1>
+  <span id="last-update">Aguardando dados...</span>
+</header>
+
+<div class="container">
+
+  <div class="metrics-grid">
+    <div class="metric-card">
+      <div class="value" id="m-instances">3</div>
+      <div class="label">INSTÂNCIAS ATIVAS</div>
+    </div>
+    <div class="metric-card">
+      <div class="value" id="m-requests">0</div>
+      <div class="label">REQUISIÇÕES</div>
+    </div>
+    <div class="metric-card">
+      <div class="value" id="m-avg-load">-</div>
+      <div class="label">CARGA MÉDIA</div>
+    </div>
+    <div class="metric-card">
+      <div class="value" id="m-products">6</div>
+      <div class="label">PRODUTOS</div>
+    </div>
+  </div>
+
+  <button class="refresh-btn" onclick="loadAll()">🔄 Atualizar</button>
+
+  <p class="section-title">INSTÂNCIAS DO BACKEND</p>
+  <div class="instances-grid" id="instances-grid">
+    <div style="color:#888">Carregando instâncias...</div>
+  </div>
+
+  <p class="section-title">LOG DE ATIVIDADE</p>
+  <div class="log-box" id="log-box"></div>
+
+</div>
+
+<script>
+  let requestCount = 0;
+  const logs = [];
+
+  function addLog(msg, instance) {
+    const time = new Date().toLocaleTimeString('pt-BR');
+    logs.unshift({ time, msg, instance });
+    if (logs.length > 50) logs.pop();
+    renderLogs();
+  }
+
+  function renderLogs() {
+    document.getElementById('log-box').innerHTML = logs.map(l =>
+      `<div class="log-entry"><span class="time">[${l.time}]</span> <span class="instance">[inst-${l.instance}]</span> ${l.msg}</div>`
+    ).join('');
+  }
+
+  async function fetchInstance(id) {
+    try {
+      const res = await fetch(`/api/status`);
+      const data = await res.json();
+      return { id, status: 'online', load: data.load, products: data.total_products };
+    } catch {
+      return { id, status: 'offline', load: 0, products: 0 };
+    }
+  }
+
+  async function loadAll() {
+    requestCount++;
+    document.getElementById('m-requests').textContent = requestCount;
+
+    const results = await Promise.all([1, 2, 3].map(fetchInstance));
+    const online = results.filter(r => r.status === 'online').length;
+    const avgLoad = results.filter(r => r.status === 'online').reduce((s, r) => s + r.load, 0) / (online || 1);
+
+    document.getElementById('m-instances').textContent = online;
+    document.getElementById('m-avg-load').textContent = (avgLoad * 100).toFixed(0) + '%';
+    document.getElementById('last-update').textContent = 'Atualizado: ' + new Date().toLocaleTimeString('pt-BR');
+
+    document.getElementById('instances-grid').innerHTML = results.map(r => `
+      <div class="instance-card">
+        <div class="instance-header">
+          <h3>Backend #${r.id}</h3>
+          <div class="status-dot ${r.status === 'offline' ? 'offline' : ''}"></div>
+        </div>
+        <div class="instance-row"><span>Status</span><span style="color:${r.status === 'online' ? '#4caf50' : '#f44336'}">${r.status.toUpperCase()}</span></div>
+        <div class="instance-row"><span>Host</span><span>backend${r.id}:5000</span></div>
+        <div class="instance-row"><span>Carga</span><span>${(r.load * 100).toFixed(0)}%</span></div>
+        <div class="instance-row"><span>Produtos</span><span>${r.products}</span></div>
+        <div class="load-bar"><div class="load-fill" style="width:${r.load * 100}%"></div></div>
+      </div>
+    `).join('');
+
+    results.forEach(r => addLog(r.status === 'online' ? `health check OK · load ${(r.load*100).toFixed(0)}%` : 'health check FALHOU', r.id));
+  }
+
+  loadAll();
+  setInterval(loadAll, 30000);
+</script>
+
+</body>
+</html>
